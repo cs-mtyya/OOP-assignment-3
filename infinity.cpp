@@ -1,37 +1,10 @@
-#include "Infinity_Game.h"
-
+#include "infinity.h"
 #include <cctype>
-#include <climits>
+#include <sstream>
 
 namespace {
-using Matrix = std::vector<std::vector<char>>;
-
-char other(char s) { return s == 'X' ? 'O' : 'X'; }
-
 const int DIRS[4][2] = {{0, 1}, {1, 0}, {1, 1}, {1, -1}};  
-
-
-int evaluate(const Matrix& m, char me, char them) {
-    const int n = static_cast<int>(m.size());
-    int score = 0;
-    for (int r = 0; r < n; ++r)
-        for (int c = 0; c < n; ++c)
-            for (const auto& d : DIRS) {
-                const int er = r + 2 * d[0], ec = c + 2 * d[1];
-                if (er < 0 || ec < 0 || er >= n || ec >= n) continue;
-                int mine = 0, theirs = 0;
-                for (int k = 0; k < 3; ++k) {
-                    char ch = m[r + k * d[0]][c + k * d[1]];
-                    if (ch == me) ++mine;
-                    else if (ch == them) ++theirs;
-                }
-                if (theirs == 0 && mine > 0) score += 1 << (2 * mine);
-                if (mine == 0 && theirs > 0) score -= 1 << (2 * theirs);
-            }
-    return score;
-}
 }  
-
 
 InfinityBoard::InfinityBoard() : bgf::Board<char>(3, 3, BLANK) {}
 
@@ -124,7 +97,7 @@ std::vector<std::vector<char>> InfinityBoard::get_display_matrix() const {
 
 InfinityConsoleUI::InfinityConsoleUI() : bgf::ConsoleUI<char>(3) {}
 
-void InfinityConsoleUI::display_board_matrix(const std::vector<std::vector<char>>& m) {
+void InfinityConsoleUI::display_board_matrix(const std::vector<std::vector<char>>& m) const {
     bgf::ConsoleUI<char>::display_board_matrix(m);
     for (const auto& row : m)
         for (char ch : row)
@@ -148,10 +121,12 @@ std::array<std::shared_ptr<bgf::Player<char>>, 2> InfinityConsoleUI::setup_playe
                 players[i] = std::make_shared<bgf::RandomPlayer<char>>(name, symbols[i]);
                 break;
             case bgf::PlayerType::AI:
-                players[i] = std::make_shared<InfinityMinimaxPlayer>(name, symbols[i]);
+                display_message("Smart AI not available yet, using Random Computer.");
+                players[i] = std::make_shared<bgf::RandomPlayer<char>>(name, symbols[i]);
                 break;
         }
     }
+    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
     return players;
 }
 
@@ -161,61 +136,17 @@ std::optional<bgf::Move<char>> InfinityConsoleUI::get_human_move(const bgf::Play
     if (b && legal.empty()) return std::nullopt;
 
     while (true) {
-        std::cout << player.get_name() << " [" << player.get_symbol() << "] - enter row and column (1-3): ";
+        std::cout << player.get_name() << " [" << player.get_symbol() << "] - enter row and column (0-2): ";
         std::string line;
         if (!std::getline(std::cin, line)) return std::nullopt;
         std::istringstream in(line);
         int r, c;
         if (!(in >> r >> c)) {
-            display_message("Please enter two numbers, e.g. \"2 3\".");
+            display_message("Please enter two numbers, e.g. \"1 2\".");
             continue;
         }
         for (const auto& m : legal)
-            if (m.get_x() == r - 1 && m.get_y() == c - 1) return m;
+            if (m.get_x() == r && m.get_y() == c) return m;
         display_message("Pick an empty cell inside the board.");
     }
-}
-
-
-InfinityMinimaxPlayer::InfinityMinimaxPlayer(std::string name, char symbol)
-    : bgf::Player<char>(std::move(name), symbol, bgf::PlayerType::AI) {}
-
-char InfinityMinimaxPlayer::opponent_symbol() const { return other(symbol); }
-
-
-int InfinityMinimaxPlayer::minimax(bgf::Board<char>& sim_board, int depth, bool is_maximizing) {
-    constexpr int WIN_SCORE = 100000;
-    if (sim_board.is_win(*this)) return WIN_SCORE + depth;
-    if (sim_board.is_lose(*this)) return -WIN_SCORE - depth;
-    if (sim_board.is_draw(*this)) return 0;
-    if (depth == 0) return evaluate(sim_board.get_board_matrix(), symbol, opponent_symbol());
-
-    const char turn = is_maximizing ? symbol : opponent_symbol();
-    int best = is_maximizing ? INT_MIN : INT_MAX;
-    for (const auto& m : sim_board.get_valid_moves(turn)) {
-        sim_board.update_board(m);                                  
-        int score = minimax(sim_board, depth - 1, !is_maximizing);  
-        sim_board.undo_move(m);                                     
-        best = is_maximizing ? std::max(best, score) : std::min(best, score);
-    }
-    return best;
-}
-
-std::optional<bgf::Move<char>> InfinityMinimaxPlayer::choose_move() {
-    if (!boardPtr) return std::nullopt;
-    auto sim = boardPtr->clone();
-    if (!sim) return std::nullopt;
-
-    std::vector<bgf::Move<char>> best_moves;
-    int best_score = INT_MIN;
-    for (const auto& m : sim->get_valid_moves(symbol)) {
-        sim->update_board(m);
-        int score = minimax(*sim, SEARCH_DEPTH - 1, false);
-        sim->undo_move(m);
-        if (score > best_score) { best_score = score; best_moves.clear(); }
-        if (score == best_score) best_moves.push_back(m);
-    }
-    if (best_moves.empty()) return std::nullopt;
-    std::uniform_int_distribution<std::size_t> pick(0, best_moves.size() - 1);
-    return best_moves[pick(rng)];
 }

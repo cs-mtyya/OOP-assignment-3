@@ -1,9 +1,6 @@
-
 #ifndef INFINITY_GAME_H
 #define INFINITY_GAME_H
-
 #include <deque>
-
 #include "BoardGame_Framework.h"
 
 class InfinityBoard : public bgf::Board<char> {
@@ -37,25 +34,13 @@ public:
     std::unique_ptr<bgf::Board<char>> clone() const override;
     std::vector<bgf::Move<char>> get_valid_moves(char symbol) const override;
     std::vector<std::vector<char>> get_display_matrix() const override;  
-
+};
 class InfinityConsoleUI : public bgf::ConsoleUI<char> {
 public:
     InfinityConsoleUI();
-    void display_board_matrix(const std::vector<std::vector<char>>& matrix) override;
+    void display_board_matrix(const std::vector<std::vector<char>>& matrix)const override;
     std::array<std::shared_ptr<bgf::Player<char>>, 2> setup_players() override;
     std::optional<bgf::Move<char>> get_human_move(const bgf::Player<char>& player) override;
-};
-
-class InfinityMinimaxPlayer : public bgf::Player<char> {
-    static constexpr int SEARCH_DEPTH = 8;
-    std::mt19937 rng{std::random_device{}()};
-
-    char opponent_symbol() const;
-    int minimax(bgf::Board<char>& sim_board, int depth, bool is_maximizing);
-
-public:
-    InfinityMinimaxPlayer(std::string name, char symbol);
-    std::optional<bgf::Move<char>> choose_move() override;
 };
 
 #endif
