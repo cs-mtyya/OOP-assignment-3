@@ -10,8 +10,7 @@ const int CELLS[9][2] = {{0, 2}, {1, 1}, {1, 2}, {1, 3}, {2, 0}, {2, 1}, {2, 2},
 
 
 const int DIRS[4][2] = {{0, 1}, {1, 0}, {1, 1}, {1, -1}};
-}  // namespace
-
+} 
 
 PyramidBoard::PyramidBoard() : bgf::Board<char>(3, 5, BLANK) {
     for (int r = 0; r < rows; ++r)
@@ -66,7 +65,6 @@ std::vector<bgf::Move<char>> PyramidBoard::get_valid_moves(char symbol) const {
 
 PyramidConsoleUI::PyramidConsoleUI() : bgf::ConsoleUI<char>(3) {}
 
-// Draws the pyramid; empty cells show their number 1..9 so the human can pick one.
 void PyramidConsoleUI::display_board_matrix(const std::vector<std::vector<char>>& m) {
     int id = 1;
     std::cout << '\n';

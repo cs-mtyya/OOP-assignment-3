@@ -10,7 +10,7 @@ char other(char s) { return s == 'X' ? 'O' : 'X'; }
 
 
 const int DIRS[4][2] = {{0, 1}, {1, 0}, {1, 1}, {1, -1}};
-// The four slide directions: up, down, left, right.
+
 const int STEPS[4][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
 
 bool inside(int n, int r, int c) { return r >= 0 && c >= 0 && r < n && c < n; }

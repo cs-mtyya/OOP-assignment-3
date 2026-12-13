@@ -6,7 +6,7 @@ namespace {
 using Matrix = std::vector<std::vector<int>>;
 constexpr int TARGET = 15;
 
-// The 8 lines of a 3x3 board as (row, col) triples.
+
 const int LINES[8][3][2] = {{{0, 0}, {0, 1}, {0, 2}}, {{1, 0}, {1, 1}, {1, 2}}, {{2, 0}, {2, 1}, {2, 2}},
                             {{0, 0}, {1, 0}, {2, 0}}, {{0, 1}, {1, 1}, {2, 1}}, {{0, 2}, {1, 2}, {2, 2}},
                             {{0, 0}, {1, 1}, {2, 2}}, {{0, 2}, {1, 1}, {2, 0}}};
@@ -82,7 +82,7 @@ bool NumericalBoard::is_draw(const bgf::Player<int>& /*p*/) const {
 
 std::unique_ptr<bgf::Board<int>> NumericalBoard::clone() const { return std::make_unique<NumericalBoard>(*this); }
 
-// Every (empty cell, unused number of the right parity) pair.
+
 std::vector<bgf::Move<int>> NumericalBoard::get_valid_moves(int side) const {
     const auto used = used_numbers(board);
     std::vector<bgf::Move<int>> moves;

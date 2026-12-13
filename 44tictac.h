@@ -27,7 +27,7 @@ class XO4x4ConsoleUI : public bgf::ConsoleUI<char> {
 public:
     XO4x4ConsoleUI();
     std::array<std::shared_ptr<bgf::Player<char>>, 2> setup_players() override;
-    // Human types 4 numbers: from_row from_col to_row to_col  (1-based)
+   
     std::optional<bgf::Move<char>> get_human_move(const bgf::Player<char>& player) override;
 };
 
