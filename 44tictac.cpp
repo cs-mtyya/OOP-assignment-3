@@ -34,8 +34,7 @@ int evaluate(const Matrix& m, char me, char them) {
             }
     return score;
 }
-}  // namespace
-
+}  
 XO4x4Board::XO4x4Board() : bgf::Board<char>(XO4_SIZE, XO4_SIZE, BLANK) {
     board[0] = {'O', 'X', 'O', 'X'};
     board[3] = {'X', 'O', 'X', 'O'};
@@ -101,7 +100,7 @@ std::vector<bgf::Move<char>> XO4x4Board::get_valid_moves(char symbol) const {
             for (const auto& s : STEPS) {
                 int nr = r + s[0], nc = c + s[1];
                 if (in_bounds(nr, nc) && board[nr][nc] == BLANK)
-                    moves.emplace_back(nr, nc, symbol, r, c);  // target, symbol, origin
+                    moves.emplace_back(nr, nc, symbol, r, c);  
             }
         }
     return moves;
@@ -163,7 +162,7 @@ char XO4x4MinimaxPlayer::opponent_symbol() const { return other(symbol); }
 
 int XO4x4MinimaxPlayer::minimax(bgf::Board<char>& sim_board, int depth, bool is_maximizing) {
     constexpr int WIN_SCORE = 100000;
-    // Base cases
+    
     if (sim_board.is_win(*this)) return WIN_SCORE + depth;    
     if (sim_board.is_lose(*this)) return -WIN_SCORE - depth;  
     if (sim_board.is_draw(*this)) return 0;
@@ -182,7 +181,7 @@ int XO4x4MinimaxPlayer::minimax(bgf::Board<char>& sim_board, int depth, bool is_
 
 std::optional<bgf::Move<char>> XO4x4MinimaxPlayer::choose_move() {
     if (!boardPtr) return std::nullopt;
-    auto sim = boardPtr->clone();  // search on a private copy
+    auto sim = boardPtr->clone();  
     if (!sim) return std::nullopt;
 
     std::vector<bgf::Move<char>> best_moves;
