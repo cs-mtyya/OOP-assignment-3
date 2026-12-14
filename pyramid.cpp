@@ -1,4 +1,4 @@
-#include "Pyramid_Game.h"
+#include "pyramid.h"
 
 #include <climits>
 
@@ -20,7 +20,7 @@ PyramidBoard::PyramidBoard() : bgf::Board<char>(3, 5, BLANK) {
 
 bool PyramidBoard::update_board(const bgf::Move<char>& move) {
     const int x = move.get_x(), y = move.get_y();
-    if (!in_bounds(x, y) || board[x][y] != BLANK) return false;  
+    if (!in_bounds(x, y) || board[x][y] != BLANK) return false;
     board[x][y] = move.get_symbol();
     ++n_moves;
     return true;
@@ -65,7 +65,7 @@ std::vector<bgf::Move<char>> PyramidBoard::get_valid_moves(char symbol) const {
 
 PyramidConsoleUI::PyramidConsoleUI() : bgf::ConsoleUI<char>(3) {}
 
-void PyramidConsoleUI::display_board_matrix(const std::vector<std::vector<char>>& m) {
+void PyramidConsoleUI::display_board_matrix(const std::vector<std::vector<char>>& m) const {
     int id = 1;
     std::cout << '\n';
     for (int r = 0; r < 3; ++r) {
@@ -136,16 +136,16 @@ char PyramidMinimaxPlayer::opponent_symbol() const { return other(symbol); }
 
 int PyramidMinimaxPlayer::minimax(bgf::Board<char>& sim_board, int depth, bool is_maximizing) {
     constexpr int WIN_SCORE = 100;
-    if (sim_board.is_win(*this)) return WIN_SCORE + depth;   
-    if (sim_board.is_lose(*this)) return -WIN_SCORE - depth;  
+    if (sim_board.is_win(*this)) return WIN_SCORE + depth;
+    if (sim_board.is_lose(*this)) return -WIN_SCORE - depth;
     if (sim_board.is_draw(*this) || depth == 0) return 0;
 
     const char turn = is_maximizing ? symbol : opponent_symbol();
     int best = is_maximizing ? INT_MIN : INT_MAX;
     for (const auto& m : sim_board.get_valid_moves(turn)) {
-        sim_board.update_board(m);                                  
-        int score = minimax(sim_board, depth - 1, !is_maximizing);  
-        sim_board.undo_move(m);                                     
+        sim_board.update_board(m);
+        int score = minimax(sim_board, depth - 1, !is_maximizing);
+        sim_board.undo_move(m);
         best = is_maximizing ? std::max(best, score) : std::min(best, score);
     }
     return best;

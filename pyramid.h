@@ -1,4 +1,3 @@
-
 #ifndef PYRAMID_GAME_H
 #define PYRAMID_GAME_H
 
@@ -25,10 +24,10 @@ public:
 class PyramidConsoleUI : public bgf::ConsoleUI<char> {
 public:
     PyramidConsoleUI();
-    void display_board_matrix(const std::vector<std::vector<char>>& matrix) override;  
+    void display_board_matrix(const std::vector<std::vector<char>>& matrix) const override;  
     std::array<std::shared_ptr<bgf::Player<char>>, 2> setup_players() override;
     std::optional<bgf::Move<char>> get_human_move(const bgf::Player<char>& player) override;  
-
+};
 
 class PyramidMinimaxPlayer : public bgf::Player<char> {
     static constexpr int SEARCH_DEPTH = 9;

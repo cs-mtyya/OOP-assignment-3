@@ -1,4 +1,4 @@
-#include "XO4x4_Game.h"
+#include "44tictac.h"
 
 #include <climits>
 #include <cstdlib>

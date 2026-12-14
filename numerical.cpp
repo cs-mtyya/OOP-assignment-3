@@ -1,4 +1,4 @@
-#include "Numerical_Game.h"
+#include "numerical.h"
 
 #include <climits>
 
@@ -98,7 +98,7 @@ std::vector<bgf::Move<int>> NumericalBoard::get_valid_moves(int side) const {
 
 NumericalConsoleUI::NumericalConsoleUI() : bgf::ConsoleUI<int>(3) {}
 
-void NumericalConsoleUI::display_board_matrix(const std::vector<std::vector<int>>& m) {
+void NumericalConsoleUI::display_board_matrix(const std::vector<std::vector<int>>& m) const {
     std::cout << "\n   ";
     for (std::size_t c = 0; c < m[0].size(); ++c) std::cout << std::setw(cell_width) << c + 1 << ' ';
     std::cout << '\n';
