@@ -51,6 +51,9 @@ void play_misere() {
 
     bgf::GameEngine<char> game(board, players, ui);
     game.run();
+    if (game.get_status() == bgf::GameStatus::LOSE) {
+    std::cout << game.get_current_player().get_symbol() << " loses!\n";
+}
 }
 
 void play_numerical() {

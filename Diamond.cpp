@@ -113,3 +113,35 @@ std::optional<bgf::Move<char>> DiamondConsoleUI::get_human_move(const bgf::Playe
 
     return bgf::Move<char>(x, y, player.get_symbol());
 }
+
+void DiamondConsoleUI::display_board_matrix(const std::vector<std::vector<char>>& matrix) const {
+    auto inside = [&matrix](int i, int j) {
+        return i >= 0 && i < 5 && j >= 0 && j < 5 && matrix[i][j] != ' ';
+    };
+
+    std::cout << "\n     0   1   2   3   4\n";
+
+    for (int i = 0; i <= 5; ++i) {
+        std::cout << "   ";
+        for (int j = 0; j <= 5; ++j) {
+            bool corner = inside(i - 1, j - 1) || inside(i - 1, j) || inside(i, j - 1) || inside(i, j);
+            std::cout << (corner ? '+' : ' ');
+            if (j < 5) {
+                std::cout << (inside(i - 1, j) || inside(i, j) ? "---" : "   ");
+            }
+        }
+        std::cout << "\n";
+
+        if (i < 5) {
+            std::cout << ' ' << i << ' ';
+            for (int j = 0; j <= 5; ++j) {
+                std::cout << (inside(i, j - 1) || inside(i, j) ? '|' : ' ');
+                if (j < 5) {
+                    std::cout << ' ' << (inside(i, j) ? matrix[i][j] : ' ') << ' ';
+                }
+            }
+            std::cout << "\n";
+        }
+    }
+    std::cout << "\n";
+}
