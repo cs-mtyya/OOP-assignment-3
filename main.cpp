@@ -80,7 +80,7 @@ int main() {
             << "2. Memory Tic-Tac-Toe (3x3)\n"
             << "3. 4x4 Tic-Tac-Toe\n"
             << "4. Diamond Tic-Tac-Toe\n"
-            << "5. Misère Tic-Tac-Toe\n"
+            << "5. Misere Tic-Tac-Toe\n"
             << "6. Numerical Tic-Tac-Toe\n"
             << "7. Pyramid Tic-Tac-Toe\n"
             << "0. Exit\n"
