@@ -4,10 +4,10 @@
 #include <limits>
 
 DiamondBoard::DiamondBoard()
-    : bgf::Board<char>(5, 5, BLANK) {
+    : bgf::Board<char>(7, 7, BLANK) {
     for (int i = 0; i < rows; ++i) {
         for (int j = 0; j < columns; ++j) {
-            if (std::abs(i - 2) + std::abs(j - 2) > 2) {
+            if (std::abs(i - 3) + std::abs(j - 3) > 3) {
                 board[i][j] = OUTSIDE;
             }
         }
@@ -103,12 +103,12 @@ std::array<std::shared_ptr<bgf::Player<char>>, 2> DiamondConsoleUI::setup_player
 std::optional<bgf::Move<char>> DiamondConsoleUI::get_human_move(const bgf::Player<char>& player) {
     int x, y;
     std::cout << "\n" << player.get_name() << " (" << player.get_symbol()
-        << "), enter x and y (0 to 4): ";
+        << "), enter x and y (0 to 6): ";
 
-    while (!(std::cin >> x >> y) || x < 0 || x > 4 || y < 0 || y > 4) {
+    while (!(std::cin >> x >> y) || x < 0 || x > 6 || y < 0 || y > 6) {
         std::cin.clear();
         std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-        std::cout << "Invalid input. Please enter two numbers between 0 and 4: ";
+        std::cout << "Invalid input. Please enter two numbers between 0 and 6: ";
     }
 
     return bgf::Move<char>(x, y, player.get_symbol());
@@ -116,32 +116,32 @@ std::optional<bgf::Move<char>> DiamondConsoleUI::get_human_move(const bgf::Playe
 
 void DiamondConsoleUI::display_board_matrix(const std::vector<std::vector<char>>& matrix) const {
     auto inside = [&matrix](int i, int j) {
-        return i >= 0 && i < 5 && j >= 0 && j < 5 && matrix[i][j] != ' ';
+        return i >= 0 && i < 7 && j >= 0 && j < 7 && matrix[i][j] != ' ';
     };
 
-    std::cout << "\n     0   1   2   3   4\n";
+    std::cout << "\n     0   1   2   3   4   5   6\n";
 
-    for (int i = 0; i <= 5; ++i) {
+    for (int i = 0; i <= 7; ++i) {
         std::cout << "   ";
-        for (int j = 0; j <= 5; ++j) {
+        for (int j = 0; j <= 7; ++j) {
             bool corner = inside(i - 1, j - 1) || inside(i - 1, j) || inside(i, j - 1) || inside(i, j);
             std::cout << (corner ? '+' : ' ');
-            if (j < 5) {
+            if (j < 7) {
                 std::cout << (inside(i - 1, j) || inside(i, j) ? "---" : "   ");
             }
         }
         std::cout << "\n";
 
-        if (i < 5) {
+        if (i < 7) {
             std::cout << ' ' << i << ' ';
-            for (int j = 0; j <= 5; ++j) {
+            for (int j = 0; j <= 7; ++j) {
                 std::cout << (inside(i, j - 1) || inside(i, j) ? '|' : ' ');
-                if (j < 5) {
+                if (j < 7) {
                     std::cout << ' ' << (inside(i, j) ? matrix[i][j] : ' ') << ' ';
                 }
             }
             std::cout << "\n";
         }
     }
-    std::cout << "\n";
+    std::cout;
 }
