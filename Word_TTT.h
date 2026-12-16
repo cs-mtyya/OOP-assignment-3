@@ -1,5 +1,5 @@
 #pragma once
-#include "../BoardGame_Framework.h"
+#include "BoardGame_Framework.h"
 #include <set>
 #include <string>
 class WordBoard : public bgf::Board<char> {

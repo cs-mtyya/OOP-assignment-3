@@ -1,13 +1,15 @@
 #include "BoardGame_Framework.h"
 #include "Memory_TTT.h"
 #include "infinity.h"
-#include "BoardGames/Word_TTT.h"
-#include "BoardGames/FiveByFive_TTT.h"
+#include "Word_TTT.h"
+#include "FiveByFive_TTT.h"
 #include "44tictac.h"
 #include "Diamond.h"
-#include "Misère_TTT.h"
+#include "Misere_TTT.h"
 #include "numerical.h"
 #include "pyramid.h"
+#include "SUS.h"
+#include "FourInRow.h"
 #include <iostream>
 
 void play_infinity() {
@@ -22,6 +24,24 @@ void play_infinity() {
 void play_memory() {
     auto ui = std::make_shared<MemoryConsoleUI>();
     auto board = std::make_shared<MemoryBoard>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
+
+void play_word() {
+    auto ui = std::make_shared<WordConsoleUI>();
+    auto board = std::make_shared<WordBoard>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
+
+void play_five_by_five() {
+    auto ui = std::make_shared<FiveByFiveConsoleUI>();
+    auto board = std::make_shared<FiveByFiveBoard>();
     auto players = ui->setup_players();
 
     bgf::GameEngine<char> game(board, players, ui);
@@ -76,18 +96,40 @@ void play_pyramid() {
     game.run();
 }
 
+void play_sus() {
+    auto ui = std::make_shared<SUSConsoleUI>();
+    auto board = std::make_shared<SUSBoard>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
+
+void play_four_in_row() {
+    auto ui = std::make_shared<FourConsoleUI>();
+    auto board = std::make_shared<FourBoard>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
+
 int main() {
     while (true) {
         std::cout << "\n==============================\n"
             << "    FCAI Board Games Menu\n"
             << "==============================\n"
-            << "1. Infinity Tic-Tac-Toe\n"
-            << "2. Memory Tic-Tac-Toe (3x3)\n"
-            << "3. 4x4 Tic-Tac-Toe\n"
-            << "4. Diamond Tic-Tac-Toe\n"
-            << "5. Misere Tic-Tac-Toe\n"
-            << "6. Numerical Tic-Tac-Toe\n"
-            << "7. Pyramid Tic-Tac-Toe\n"
+            << "1. SUS Tic-Tac-Toe\n"
+            << "2. Four-in-a-Row\n"
+            << "3. 5×5 Tic-Tac-Toe\n"
+            << "4. Word Tic-Tac-Toe\n"
+            << "5. Misère Tic-Tac-Toe\n"
+            << "6. Diamond Tic-Tac-Toe\n"
+            << "7. 4×4 Tic-Tac-Toe\n"
+            << "8. Pyramid Tic-Tac-Toe\n"
+            << "9. Numerical Tic-Tac-Toe\n"
+            << "10. Infinity Tic-Tac-Toe\n"
+            << "11. Memory Tic-Tac-Toe\n"
             << "0. Exit\n"
             << "Choose a game: ";
 
@@ -101,97 +143,54 @@ int main() {
         if (choice == 0) break;
 
         switch (choice) {
+
         case 1:
-            play_infinity();
-            break;
+        play_sus();
+        break;
+
         case 2:
-            play_memory();
-            break;
+        play_four_in_row();
+        break;
+
         case 3:
-            play_4x4();
-            break;
+        play_five_by_five();
+        break;
+
         case 4:
-            play_diamond();
-            break;
+        play_word();
+        break;
+
         case 5:
-            play_misere();
-            break;
+        play_misere();
+        break;
+
         case 6:
-            play_numerical();
-            break;
+        play_diamond();
+        break;
+
         case 7:
-            play_pyramid();
-            break;
+        play_4x4();
+        break;
+
+        case 8:
+        play_pyramid();
+        break;
+
+        case 9:
+        play_numerical();
+        break;
+
+        case 10:
+        play_infinity();
+        break;
+
+        case 11:
+        play_memory();
+        break;
+
         default:
-            std::cout << "Invalid choice. Try again.\n";
-            break;
+        std::cout << "Invalid choice. Try again.\n";
+        break;
         }
     }
-
-    void play_memory() {
-        auto ui = std::make_shared<MemoryConsoleUI>();
-        auto board = std::make_shared<MemoryBoard>();
-        auto players = ui->setup_players();
-
-        bgf::GameEngine<char> game(board, players, ui);
-        game.run();
-    }
-
-    void play_five_by_five() {
-        auto ui = std::make_shared<FiveByFiveConsoleUI>();
-        auto board = std::make_shared<FiveByFiveBoard>();
-        auto players = ui->setup_players();
-
-        bgf::GameEngine<char> game(board, players, ui);
-        game.run();
-    }
-
-    void play_word() {
-        auto ui = std::make_shared<WordConsoleUI>();
-        auto board = std::make_shared<WordBoard>();
-        auto players = ui->setup_players();
-
-        bgf::GameEngine<char> game(board, players, ui);
-        game.run();
-    }
-
-    int main() {
-        while (true) {
-            std::cout << "\n==============================\n"
-                << "    FCAI Board Games Menu\n"
-                << "==============================\n"
-                << "1. Infinity Tic-Tac-Toe\n"
-                << "2. Memory Tic-Tac-Toe (3x3)\n"
-                << "3. 5x5 Tic-Tac-Toe\n"
-                << "4. Word Tic-Tac-Toe\n"
-                << "0. Exit\n"
-                << "Choose a game: ";
-
-            int choice;
-            if (!(std::cin >> choice)) {
-                std::cin.clear();
-                std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-                continue;
-            }
-
-            if (choice == 0) break;
-
-            switch (choice) {
-            case 1:
-                play_infinity();
-                break;
-            case 2:
-                play_memory();
-                break;
-            case 3:
-                play_five_by_five();
-                break;
-            case 4:
-                play_word();
-                break;
-            default:
-                std::cout << "Invalid choice. Try again.\n";
-                break;
-            }
-        }
-    }
+}

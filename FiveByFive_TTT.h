@@ -1,5 +1,5 @@
 #pragma once
-#include "../BoardGame_Framework.h"
+#include "BoardGame_Framework.h"
 class FiveByFiveBoard : public bgf::Board<char> {
 private:
     char blank = '.';
