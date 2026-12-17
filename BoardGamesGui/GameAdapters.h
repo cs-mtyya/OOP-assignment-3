@@ -45,6 +45,13 @@ struct DemoFrame {
     std::vector<std::vector<int>> cells;
     int score0=0;
     int score1=0;
+    int removedRow=-1;
+    int removedColumn=-1;
+    int agingRow=-1;
+    int agingColumn=-1;
+    bool losingLine=false;
+    std::vector<WinningLine> highlights;
+    std::wstring caption;
 };
 enum class DemoMotion { DrawIn, Gravity, Sliding, NumberSlide, FlipHide, Fade };
 
@@ -58,7 +65,6 @@ inline std::vector<DemoFrame> makeDemoSnapshots(int rows,int columns,int empty,
         if(row>=0&&row<rows&&column>=0&&column<columns) frame.cells[row][column]=symbol;
         result.push_back(frame);
     }
-    result.push_back(result.front());
     return result;
 }
 
@@ -79,6 +85,7 @@ public:
     virtual bool demoEmpty(int value) const { return value==0||value==' '||value=='.'; }
     virtual DemoMotion demoMotion() const { return DemoMotion::DrawIn; }
     virtual bool demoHasScores() const { return false; }
+    virtual std::wstring demoRule() const { return info().subtitle; }
     virtual std::vector<DemoFrame> demoSnapshots() const { return {}; }
     virtual int status() const = 0; // bgf::GameStatus as an int
     virtual std::wstring statusText() const = 0;
@@ -221,6 +228,7 @@ class PyramidAdapter final : public EngineAdapter<char,PyramidBoard> {
     bool handleCell(int r,int c) override { return apply(bgf::Move<char>(r,c,activeSymbol())); }
 public:
     GameInfo info() const override { return {L"Pyramid",L"A little board with a big twist",0xFFFFB84D,GameEmblem::Pyramid}; }
+    std::wstring demoRule() const override { return L"Play the nine cells that form a pyramid; make three in a row."; }
     int demoRows() const override { return 3; }
     int demoColumns() const override { return 5; }
     bool demoPlayable(int r,int c) const override { return (r==0&&c==2)||(r==1&&c>=1&&c<=3)||(r==2&&c>=0&&c<=4); }
@@ -235,7 +243,18 @@ public:
     GameInfo info() const override { return {L"Misere",L"Three in a row is the trap",0xFFE87373,GameEmblem::Oops}; }
     int demoRows() const override { return 3; }
     int demoColumns() const override { return 3; }
-    std::vector<DemoFrame> demoSnapshots() const override { return makeDemoSnapshots(3,3,' ',{{0,0,'X'},{1,1,'O'},{0,1,'X'},{2,1,'O'},{0,2,'X'}}); }
+    std::vector<DemoFrame> demoSnapshots() const override {
+        auto frames=makeDemoSnapshots(3,3,' ',{{0,0,'X'},{1,1,'O'},{0,1,'X'},{2,1,'O'},{0,2,'X'}});
+        if(frames.size()>1)frames[1].caption=L"Take turns placing X and O.";
+        if(frames.size()>4)frames[4].caption=L"X is one move from making a row.";
+        if(frames.size()>5) {
+            frames[5].caption=L"X completes three in a row — X loses!";
+            frames[5].losingLine=true;
+            frames[5].highlights.push_back({{0,0},{0,1},{0,2}});
+        }
+        return frames;
+    }
+    std::wstring demoRule() const override { return L"Misere reverses XO: making any three-in-a-row means you lose."; }
     std::wstring statusText() const override {
         if (status()==(int)bgf::GameStatus::LOSE) return currentName()+L" made a line and loses!";
         return EngineAdapter<char,MisereBoard>::statusText();
@@ -254,6 +273,7 @@ public:
     int demoRows() const override { return 5; }
     int demoColumns() const override { return 5; }
     std::vector<DemoFrame> demoSnapshots() const override { return makeDemoSnapshots(5,5,'.',{{0,0,'X'},{2,2,'O'},{0,2,'X'},{1,1,'O'},{0,4,'X'},{3,3,'O'}}); }
+    std::wstring demoRule() const override { return L"After 24 moves, the player with more three-in-a-rows wins."; }
     std::wstring extraInfo() const override {
         if (!board_) return {};
         return L"X lines  "+std::to_wstring(board_->count_three('X'))+L"     O lines  "+std::to_wstring(board_->count_three('O'));
@@ -273,8 +293,11 @@ public:
         auto frames=makeDemoSnapshots(3,3,' ',{{0,0,'S'},{1,1,'U'},{0,2,'S'},{2,0,'U'},{1,0,'S'},{2,2,'U'}});
         if(frames.size()>3)frames[3].score0=1;
         if(frames.size()>6)frames[6].score1=1;
+        if(frames.size()>3)frames[3].caption=L"S completes S-U-S: S scores a point.";
+        if(frames.size()>6)frames[6].caption=L"Each new S-U-S scores for its maker.";
         return frames;
     }
+    std::wstring demoRule() const override { return L"Complete S-U-S lines to score; the higher score wins."; }
     std::wstring helpText() const override { return L"Every new S-U-S line scores a point."; }
     std::wstring extraInfo() const override {
         if (!board_) return {};
@@ -294,7 +317,16 @@ public:
     bool roundMarks() const override { return true; }
     bool gravity() const override { return true; }
     DemoMotion demoMotion() const override { return DemoMotion::Gravity; }
-    std::vector<DemoFrame> demoSnapshots() const override { return makeDemoSnapshots(6,7,' ',{{5,3,'X'},{5,2,'O'},{4,3,'X'},{5,4,'O'},{4,2,'X'},{5,1,'O'}}); }
+    std::vector<DemoFrame> demoSnapshots() const override {
+        auto frames=makeDemoSnapshots(6,7,' ',{{5,3,'X'},{5,2,'O'},{4,3,'X'},{5,4,'O'},{3,3,'X'},{5,1,'O'},{2,3,'X'}});
+        if(frames.size()>1)frames[1].caption=L"Choose a column; the disc falls to the bottom.";
+        if(frames.size()>7) {
+            frames[7].caption=L"Four connected X discs — X wins!";
+            frames[7].highlights.push_back({{5,3},{4,3},{3,3},{2,3}});
+        }
+        return frames;
+    }
+    std::wstring demoRule() const override { return L"Drop discs into columns; connect four horizontally, vertically, or diagonally."; }
     std::wstring helpText() const override { return L"Click any space in a column to drop your disc."; }
 };
 
@@ -308,7 +340,13 @@ public:
     int demoRows() const override { return 7; }
     int demoColumns() const override { return 7; }
     bool demoPlayable(int r,int c) const override { return std::abs(r-3)+std::abs(c-3)<=3; }
-    std::vector<DemoFrame> demoSnapshots() const override { return makeDemoSnapshots(7,7,'.',{{3,3,'X'},{2,3,'O'},{3,2,'X'},{4,3,'O'},{3,4,'X'},{1,3,'O'}}); }
+    std::vector<DemoFrame> demoSnapshots() const override {
+        auto frames=makeDemoSnapshots(7,7,'.',{{3,3,'X'},{2,3,'O'},{3,2,'X'},{4,3,'O'},{3,4,'X'},{1,3,'O'}});
+        if(frames.size()>1)frames[1].caption=L"Only the diamond-shaped cells can be played.";
+        if(frames.size()>5)frames[5].caption=L"A win needs a four-line and a three-line in different directions.";
+        return frames;
+    }
+    std::wstring demoRule() const override { return L"Build both a line of four and a line of three in different directions."; }
     std::wstring helpText() const override { return L"Make a line of four and a line of three in different directions."; }
 };
 
@@ -324,7 +362,16 @@ public:
     int demoRows() const override { return 3; }
     int demoColumns() const override { return 3; }
     DemoMotion demoMotion() const override { return DemoMotion::FlipHide; }
-    std::vector<DemoFrame> demoSnapshots() const override { return makeDemoSnapshots(3,3,'.',{{0,0,'C'},{1,1,'A'},{0,1,'T'},{2,2,'D'},{1,2,'O'},{2,0,'G'}}); }
+    std::vector<DemoFrame> demoSnapshots() const override {
+        auto frames=makeDemoSnapshots(3,3,'.',{{0,0,'C'},{1,1,'D'},{0,1,'A'},{2,1,'E'},{0,2,'T'}});
+        if(frames.size()>1)frames[1].caption=L"Choose a letter for each empty square.";
+        if(frames.size()>5) {
+            frames[5].caption=L"C-A-T is a word: the first player to spell one wins.";
+            frames[5].highlights.push_back({{0,0},{0,1},{0,2}});
+        }
+        return frames;
+    }
+    std::wstring demoRule() const override { return L"Place letters; the first valid three-letter word wins."; }
     bool usesTray() const override { return true; }
     std::wstring trayTitle() const override { return L"LETTER TRAY"; }
     std::wstring trayHint() const override { return L"Choose a letter, then a cell"; }
@@ -344,7 +391,16 @@ public:
     int demoRows() const override { return 3; }
     int demoColumns() const override { return 3; }
     DemoMotion demoMotion() const override { return DemoMotion::NumberSlide; }
-    std::vector<DemoFrame> demoSnapshots() const override { return makeDemoSnapshots(3,3,0,{{0,0,8},{1,1,5},{0,1,2},{2,2,1},{2,0,6},{0,2,4}}); }
+    std::vector<DemoFrame> demoSnapshots() const override {
+        auto frames=makeDemoSnapshots(3,3,0,{{0,0,1},{1,1,8},{0,1,5},{2,2,4},{0,2,9}});
+        if(frames.size()>1)frames[1].caption=L"Side 1 chooses odd numbers; side 2 chooses even.";
+        if(frames.size()>5) {
+            frames[5].caption=L"1 + 5 + 9 = 15 — a winning line!";
+            frames[5].highlights.push_back({{0,0},{0,1},{0,2}});
+        }
+        return frames;
+    }
+    std::wstring demoRule() const override { return L"Use each of your odd or even numbers once; make a line summing to 15."; }
     int currentSymbol() const override { return activeSymbol(); }
     bool usesTray() const override { return true; }
     int trayColumns() const override { return 5; }
@@ -389,9 +445,12 @@ public:
         DemoFrame start;start.cells.assign(4,std::vector<int>(4,' '));
         for(int c=0;c<4;++c){start.cells[0][c]='O';start.cells[3][c]='X';}
         DemoFrame moved=start;moved.cells[0][0]=' ';moved.cells[1][0]='O';
+        moved.caption=L"Select one of your pieces, then slide one square.";
         DemoFrame movedAgain=moved;movedAgain.cells[3][3]=' ';movedAgain.cells[2][3]='X';
+        movedAgain.caption=L"Only adjacent empty squares are legal.";
         return {start,moved,movedAgain,start};
     }
+    std::wstring demoRule() const override { return L"Slide your four tokens to make three in a row."; }
     std::wstring helpText() const override { return L"Select one of your pieces, then a glowing legal destination."; }
     std::optional<std::pair<int,int>> selectedOrigin() const override { return origin_; }
     std::vector<std::pair<int,int>> legalDestinations() const override {
@@ -413,7 +472,41 @@ public:
     int demoRows() const override { return 3; }
     int demoColumns() const override { return 3; }
     DemoMotion demoMotion() const override { return DemoMotion::Fade; }
-    std::vector<DemoFrame> demoSnapshots() const override { return makeDemoSnapshots(3,3,' ',{{1,1,'X'},{0,0,'O'},{2,2,'X'},{0,2,'O'},{2,0,'X'}}); }
+    std::vector<DemoFrame> demoSnapshots() const override {
+        std::vector<DemoFrame> frames;
+        DemoFrame board;board.cells.assign(3,std::vector<int>(3,' '));
+        frames.push_back(board);
+        const std::pair<int,int> spots[]={{1,1},{0,0},{2,2},{0,2},{2,0},{1,0},{1,2}};
+        const int marks[]={'X','O','X','O','X','O','X'};
+        std::vector<std::pair<int,int>> moveOrder;
+        for(int i=0;i<7;++i) {
+            board.cells[spots[i].first][spots[i].second]=marks[i];
+            moveOrder.push_back(spots[i]);
+            if(i==5) {
+                const auto oldest=moveOrder.front();
+                board.cells[oldest.first][oldest.second]='x';
+                board.agingRow=oldest.first;board.agingColumn=oldest.second;
+                board.caption=L"Move 6: the oldest X dims before it vanishes.";
+                frames.push_back(board);
+                board.cells[oldest.first][oldest.second]='X';
+                board.agingRow=-1;board.agingColumn=-1;
+            } else if(i<5) {
+                board.caption=i==0?L"Players alternate X and O marks.":L"Older marks remain while the loop fills.";
+                frames.push_back(board);
+            }
+            if(i==6) {
+                const auto oldest=moveOrder.front();
+                board.cells[oldest.first][oldest.second]=' ';
+                board.removedRow=oldest.first;board.removedColumn=oldest.second;
+                board.caption=L"Move 7: oldest mark vanishes; its square is free again.";
+                frames.push_back(board);
+            }
+        }
+        board.removedRow=-1;board.removedColumn=-1;board.caption=L"Keep playing: each new move ages the oldest mark.";
+        frames.push_back(board);
+        return frames;
+    }
+    std::wstring demoRule() const override { return L"On move 7 and onward, after checking for a win, the oldest mark disappears."; }
 };
 
 class MemoryAdapter final : public EngineAdapter<char,MemoryBoard> {
@@ -427,11 +520,15 @@ public:
     DemoMotion demoMotion() const override { return DemoMotion::FlipHide; }
     std::vector<DemoFrame> demoSnapshots() const override {
         auto frames=makeDemoSnapshots(3,3,' ',{{0,0,'X'},{1,1,'O'},{0,2,'X'},{2,1,'O'}});
-        DemoFrame hidden=frames.size()>1?frames[frames.size()-2]:frames.front();
-        for(auto& row:hidden.cells)for(auto& cell:row)if(cell=='X'||cell=='O')cell='#';
-        frames.push_back(hidden);frames.push_back(frames.front());
+        if(frames.size()>1)frames[1].caption=L"Remember where each hidden mark is placed.";
+        for(auto& frame:frames) {
+            for(auto& row:frame.cells)for(auto& cell:row)if(cell=='X'||cell=='O')cell='#';
+        }
+        if(frames.size()>1)frames[1].caption=L"A move is immediately hidden as a question mark.";
+        if(!frames.empty())frames.back().caption=L"Remember the hidden squares to plan your next move.";
         return frames;
     }
+    std::wstring demoRule() const override { return L"Remember the hidden marks and use your turn to complete three in a row."; }
 };
 
 // The project copy does not include XOBoard/XOMinimaxPlayer; this local fallback
@@ -490,7 +587,16 @@ public:
     GameInfo info() const override { return {L"Tic-Tac-Toe",L"The classic. Make your mark.",0xFF65A9F3,GameEmblem::XO}; }
     int demoRows() const override { return 3; }
     int demoColumns() const override { return 3; }
-    std::vector<DemoFrame> demoSnapshots() const override { return makeDemoSnapshots(3,3,' ',{{1,1,'X'},{0,0,'O'},{0,1,'X'},{2,2,'O'},{2,0,'X'}}); }
+    std::vector<DemoFrame> demoSnapshots() const override {
+        auto frames=makeDemoSnapshots(3,3,' ',{{0,0,'X'},{1,0,'O'},{0,1,'X'},{1,1,'O'},{0,2,'X'}});
+        if(frames.size()>1)frames[1].caption=L"Players alternate placing X and O.";
+        if(frames.size()>5) {
+            frames[5].caption=L"Three X marks in a row: X wins!";
+            frames[5].highlights.push_back({{0,0},{0,1},{0,2}});
+        }
+        return frames;
+    }
+    std::wstring demoRule() const override { return L"Take turns; the first player to make three in a row wins."; }
     std::vector<WinningLine> findWinningLines(const std::vector<std::vector<int>>& matrix,int symbol) const override {
         return findClassicThreeLines(matrix,symbol);
     }

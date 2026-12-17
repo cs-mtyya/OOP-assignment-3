@@ -10,7 +10,7 @@ RectF toRect(const ShowcaseRect& r) { return {r.x,r.y,r.w,r.h}; }
 void MenuScene::reset(Application& app) {
     selected_=0;hover_=-1;scroll_=scrollFrom_=scrollTarget_=0;scrollTime_=1.0f;
     introTime_=0.0f;selectionAge_=1.0f;mouseX_=app.width_*.5f;mouseY_=app.height_*.5f;
-    entering_=false;enterTime_=0.0f;themeTime_=1.0f;shake_=0.0f;
+    entering_=false;clickArmed_=false;enterTime_=0.0f;themeTime_=1.0f;shake_=0.0f;
     if(!app.games_.empty()) {
         demo_.reset();demo_.select(0,app.games_[0].get());
         accent_=app.games_[0]->info().accent;
@@ -56,7 +56,7 @@ void MenuScene::select(Application& app,int index) {
     if(index<0||index>=(int)app.games_.size()||index==selected_)return;
     scrollFrom_=scroll_;scrollTarget_=(float)index;scrollTime_=0.0f;
     selected_=index;
-    selectionAge_=0.0f;hover_=-1;hoverWave_=0.0f;
+    selectionAge_=0.0f;hover_=-1;hoverWave_=0.0f;clickArmed_=false;
     demo_.select(index,app.games_[index].get());
     shake_=.22f;
     app.particles_.burst(app.width_*.68f,app.height_*.49f,app.games_[index]->info().accent,12);
@@ -88,6 +88,7 @@ void MenuScene::update(Application& app,float dt) {
             entering_=false;
             app.scene_=Scene::Setup;
             app.transition_=0.0f;
+            app.animator_.start("setupIntro",0.0f,1.0f,.65f,Ease::OutCubic);
         }
     }
 }
@@ -99,6 +100,12 @@ void MenuScene::draw(Application& app,Renderer& r) const {
     background_.drawBase(r,(float)app.width_,(float)app.height_,app.darkMode_);
     background_.drawGlow(r,(float)app.width_,(float)app.height_,mouseX_,mouseY_,accent_,app.darkMode_);
     background_.drawShapes(r,(float)app.width_,(float)app.height_,introTime_,mouseX_,mouseY_,accent_,app.darkMode_);
+    const float enter=entering_?std::clamp(enterTime_/.62f,0.0f,1.0f):0.0f;
+    if(entering_) {
+        const float radius=std::hypot((float)app.width_,(float)app.height_)*enter*.82f;
+        g.FillEllipse(&Renderer::cachedBrush((accent_&0x00FFFFFFu)|((unsigned int)((1.0f-enter)*38.0f)<<24)),
+                      mouseX_-radius,mouseY_-radius,radius*2,radius*2);
+    }
     if(themeTime_<1.0f)background_.drawThemeReveal(r,(float)app.width_,(float)app.height_,themeTime_,themeX_,themeY_,accent_,themeFromDark_);
     for(const auto& particle:app.particles_.particles()) {
         const float life=std::max(0.0f,1.0f-particle.life/particle.maxLife);
@@ -106,7 +113,6 @@ void MenuScene::draw(Application& app,Renderer& r) const {
                      &Renderer::cachedBrush(Renderer::themedText((unsigned int)(life*220.0f)<<24|(particle.color&0x00FFFFFFu))));
     }
 
-    const float enter=entering_?std::clamp(enterTime_/.62f,0.0f,1.0f):0.0f;
     const float demoSlide=enter*app.width_*.08f;
     const float demoZoom=enter*.34f;
     demo_.draw(r,app.games_,layout.demo.x+demoSlide,layout.demo.y,layout.demo.w,layout.demo.h,accent_,demoZoom);
@@ -122,21 +128,21 @@ void MenuScene::draw(Application& app,Renderer& r) const {
         (selected_+1<10?L"0":L"")+std::to_wstring(selected_+1)+L" / "+(total<10?L"0":L"")+std::to_wstring(total)+L"   "+app.games_[selected_]->info().title:L"";
     const std::wstring tagline=selected_>=0&&selected_<total?app.games_[selected_]->info().subtitle:L"";
     RectF countRect=toRect(layout.count);
-    countRect.h=r.measureText(countLabel,12,true).Height+2.0f;
+    countRect.h=r.measureText(countLabel,12,true).Height+4.0f;
     r.text(countLabel,countRect,12,app.darkMode_?0xFFB6C2D5:0xFF69758B,true,2);
     float gameNameSize=std::min(19.0f,layout.gameName.h*.82f);
     const float gameNameWidth=r.measureText(gameLabel,gameNameSize,true).Width;
     if(gameNameWidth>layout.gameName.w*.95f&&gameNameWidth>0.0f)gameNameSize*=layout.gameName.w*.95f/gameNameWidth;
     RectF gameNameRect=toRect(layout.gameName);
     gameNameRect.y=countRect.y+countRect.h+2.0f;
-    gameNameRect.h=r.measureText(gameLabel,gameNameSize,true).Height+2.0f;
+    gameNameRect.h=r.measureText(gameLabel,gameNameSize,true).Height+4.0f;
     r.text(gameLabel,gameNameRect,gameNameSize,accent_,true,2);
     float taglineSize=12.0f;
     const float measuredTagline=r.measureText(tagline,taglineSize,false).Width;
     if(measuredTagline>layout.gameTagline.w*.95f&&measuredTagline>0.0f)taglineSize*=layout.gameTagline.w*.95f/measuredTagline;
     RectF taglineRect=toRect(layout.gameTagline);
     taglineRect.y=gameNameRect.y+gameNameRect.h+1.0f;
-    taglineRect.h=r.measureText(tagline,taglineSize,false).Height+2.0f;
+    taglineRect.h=r.measureText(tagline,taglineSize,false).Height+4.0f;
     r.text(tagline,taglineRect,taglineSize,mutedText,false,2);
 
     if(selected_>=0&&selected_<(int)app.games_.size())
@@ -149,7 +155,9 @@ void MenuScene::draw(Application& app,Renderer& r) const {
 
     // Theme controls and keyboard hints are the final ordinary UI layer.
     const RectF theme=toRect(layout.theme);
-    r.rounded(theme,14,app.darkMode_?0xFF29364B:0xFFEAF0FA,app.darkMode_?0xFF54627A:0xFFD4DDEC,0x26061022);
+    const bool themeHover=theme.contains(mouseX_,mouseY_);
+    r.rounded(theme,14,themeHover?(app.darkMode_?0xFF33435C:0xFFDCE6F7):(app.darkMode_?0xFF29364B:0xFFEAF0FA),
+              themeHover?accent_:(app.darkMode_?0xFF54627A:0xFFD4DDEC),0x26061022);
     r.text(app.darkMode_?L"☀  LIGHT":L"☾  DARK",theme,13,app.darkMode_?0xFFF3F6FB:0xFF41546F,true,1);
 
     const float hintAlpha=.55f+.45f*(.5f+.5f*std::sin(introTime_*1.7f));
@@ -160,11 +168,6 @@ void MenuScene::draw(Application& app,Renderer& r) const {
            toRect(layout.hintsRight),11,
            (unsigned int)(hintAlpha*255.0f)<<24|(hintText&0x00FFFFFFu),true,2);
 
-    if(entering_) {
-        const float radius=std::hypot((float)app.width_,(float)app.height_)*enter*.82f;
-        g.FillEllipse(&Renderer::cachedBrush((accent_&0x00FFFFFFu)|((unsigned int)((1.0f-enter)*75.0f)<<24)),
-                      mouseX_-radius,mouseY_-radius,radius*2,radius*2);
-    }
     if(app.debugOverlay_)drawDebug(app,r,layout);
     g.Restore(mainState);
 }
@@ -201,7 +204,6 @@ void MenuScene::mouseMove(Application& app,float x,float y) {
     if(entering_)return;
     const MenuLayout layout=computeLayout((float)app.width_,(float)app.height_);
     const int hit=list_.hitTest(x,y,layout.list,scroll_,(int)app.games_.size());
-    if(hit>=0)select(app,hit);
     if(hit!=hover_)hoverWave_=0.0f;
     hover_=hit;
     const bool pointer=(hit>=0||layout.theme.contains(x,y)||layout.demo.contains(x,y));
@@ -223,11 +225,17 @@ void MenuScene::click(Application& app,float x,float y) {
     }
     const int hit=list_.hitTest(x,y,layout.list,scroll_,(int)app.games_.size());
     if(hit>=0) {
-        if(hit==selected_)startGameTransition(app);
-        else select(app,hit);
+        if(hit!=selected_) {
+            select(app,hit);
+            clickArmed_=true;
+        } else if(!clickArmed_)clickArmed_=true;
+        else startGameTransition(app);
         return;
     }
-    if(layout.demo.contains(x,y))startGameTransition(app);
+    if(layout.demo.contains(x,y)) {
+        if(!clickArmed_)clickArmed_=true;
+        else startGameTransition(app);
+    }
 }
 void MenuScene::key(Application& app,int key) {
     if(entering_)return;

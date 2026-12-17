@@ -77,6 +77,7 @@ class MenuScene {
     float accentR_=0.35f,accentG_=0.58f,accentB_=0.95f;
     unsigned int accent_=0xFF65A9F3;
     bool entering_=false;
+    bool clickArmed_=false;
     float enterTime_=0.0f;
     float themeTime_=1.0f;
     float themeX_=0.0f,themeY_=0.0f;

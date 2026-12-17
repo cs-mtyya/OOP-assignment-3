@@ -36,13 +36,16 @@ void GameListView::draw(Renderer& r,const std::vector<std::unique_ptr<IGameAdapt
         const float show=Animator::ease(std::clamp((introTime-.55f-i*.035f)/.48f,0.0f,1.0f),Ease::OutBack);
         const float edge=std::min(rowY-area.y,area.y+area.h-rowY);
         const float edgeFade=std::clamp(edge/std::max(1.0f,spacing*.85f),0.0f,1.0f);
-        const float fade=std::clamp(1.0f-distance/5.0f,0.10f,.66f)*show*edgeFade;
-        const float magnetic=(hover==i)?std::clamp((hoverX-left)/std::max(1.0f,area.w),0.0f,.055f)*area.w:0.0f;
-        const float wave=(hover==i&&hoverWave<.32f)?std::sin(hoverWave*26.0f)*2.0f:0.0f;
+        const float fade=(hover==i?.92f:std::clamp(1.0f-distance/5.0f,0.10f,.66f))*show*edgeFade;
+        const float hoverEase=Animator::ease(std::clamp(hoverWave/.16f,0.0f,1.0f),Ease::OutCubic);
+        const float magnetic=(hover==i)?std::clamp((hoverX-left)/std::max(1.0f,area.w),0.0f,.055f)*area.w*hoverEase:0.0f;
+        const float wavePhase=std::clamp(hoverWave/.32f,0.0f,1.0f);
+        const float wave=(hover==i&&hoverWave<.32f)?std::sin(wavePhase*3.14159265f*2.0f)*std::sin(wavePhase*3.14159265f)*2.2f:0.0f;
         const float x=left-36.0f*(1.0f-show)+magnetic;
         const std::wstring name=games[i]->info().title;
         const float itemSize=std::min(18.5f,spacing*.46f);
-        r.text(name,{x,rowY-14.0f+wave,area.w-12.0f,29.0f},itemSize,fadeColor(quietText,fade),true,0);
+        const unsigned int rowColor=hover==i?accent:quietText;
+        r.typoText(name,{x,rowY-14.0f+wave,area.w-12.0f,29.0f},itemSize,fadeColor(rowColor,fade),true,0);
     }
 
     const float selectedY=center+std::sin(introTime*2.0f)*2.5f;
@@ -58,20 +61,23 @@ void GameListView::draw(Renderer& r,const std::vector<std::unique_ptr<IGameAdapt
     const std::wstring name=games[selected]->info().title;
     const float maxTitleSize=std::min(29.0f,area.h*.055f);
     float titleSize=maxTitleSize;
-    const float measured=r.measureText(name,titleSize,true).Width;
+    const float measured=r.measureTypoText(name,titleSize,true).Width;
     if(measured>titleWidth*.94f&&measured>0.0f)titleSize*=titleWidth*.94f/measured;
     const float titleY=selectedY-17.0f;
     if(selectionAge<.22f|| (hover==selected&&hoverWave<.32f&&hoverWave>0.0f)) {
-        std::vector<float> advances(name.size());
-        float advanceTotal=0.0f;
-        for(size_t i=0;i<name.size();++i){advances[i]=r.measureText(std::wstring(1,name[i]),titleSize,true).Width;advanceTotal+=advances[i];}
-        float x=titleX;
-        if(advanceTotal>titleWidth*.94f&&advanceTotal>0.0f){const float fit=titleWidth*.94f/advanceTotal;titleSize*=fit;advanceTotal=0;for(size_t i=0;i<name.size();++i){advances[i]=r.measureText(std::wstring(1,name[i]),titleSize,true).Width;advanceTotal+=advances[i];}}
-        if(advanceTotal<titleWidth)x+=(titleWidth-advanceTotal)*.5f;
+        std::vector<float> offsets(name.size()+1,0.0f);
+        for(size_t i=0;i<name.size();++i)offsets[i+1]=r.measureTypoText(name.substr(0,i+1),titleSize,true).Width;
+        if(offsets.back()>titleWidth*.94f&&offsets.back()>0.0f) {
+            titleSize*=titleWidth*.94f/offsets.back();
+            for(size_t i=0;i<name.size();++i)offsets[i+1]=r.measureTypoText(name.substr(0,i+1),titleSize,true).Width;
+        }
         for(size_t i=0;i<name.size();++i) {
             wchar_t shown=name[i];
+            if(shown==L' ')continue;
+            const float x=titleX+offsets[i];
+            const float adv=std::max(0.0f,offsets[i+1]-offsets[i]);
             float dy=0.0f,dx=0.0f,scale=1.0f;
-            if(selectionAge<.22f&&shown!=L' ') {
+            if(selectionAge<.22f) {
                 const wchar_t glitches[]=L"XO15◇";
                 const int tick=(int)(selectionAge*150.0f+i*7.0f);
                 shown=glitches[(tick%5+5)%5];
@@ -79,16 +85,15 @@ void GameListView::draw(Renderer& r,const std::vector<std::unique_ptr<IGameAdapt
                 dx=(1.0f-p)*std::sin(selectionAge*180.0f+i*9.0f)*2.0f;
                 scale=.94f+.06f*p;
             } else {
-                const float p=std::clamp((.32f-hoverWave)/.32f,0.0f,1.0f);
-                dy=std::sin(hoverWave*18.0f-i*.38f)*4.0f*(1.0f-p);
+                const float p=std::clamp(hoverWave/.32f,0.0f,1.0f);
+                dy=std::sin(hoverWave*18.0f-i*.38f)*4.0f*std::sin(p*3.14159265f);
             }
-            const float adv=advances[i];
             const auto state=g.Save();g.TranslateTransform(x+adv*.5f+dx,titleY+17.0f+dy);g.ScaleTransform(scale,scale);g.TranslateTransform(-(x+adv*.5f+dx),-(titleY+17.0f+dy));
-            r.text(std::wstring(1,shown),{x+dx,titleY+dy,adv+1.0f,34.0f},titleSize,fadeColor(selectedText,selectedProgress),true,0);
-            g.Restore(state);x+=adv;
+            r.typoText(std::wstring(1,shown),{x+dx,titleY+dy,std::max(adv+4.0f,titleSize),34.0f},titleSize,fadeColor(selectedText,selectedProgress),true,0);
+            g.Restore(state);
         }
     } else {
-        r.text(name,{titleX,titleY,titleWidth,34.0f},titleSize,fadeColor(selectedText,selectedProgress),true,0);
+        r.typoText(name,{titleX,titleY,titleWidth,34.0f},titleSize,fadeColor(selectedText,selectedProgress),true,0);
     }
     g.Restore(saved);
 }

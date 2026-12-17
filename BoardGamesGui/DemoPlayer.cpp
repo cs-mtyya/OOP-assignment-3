@@ -25,7 +25,7 @@ void drawMark(Renderer& r,const IGameAdapter& adapter,int value,float cx,float c
     if(value=='#') {
         const float flip=motion==DemoMotion::FlipHide&&age<.52f?std::max(.04f,std::abs(std::cos(std::clamp(age/.52f,0.0f,1.0f)*PI))):1.0f;
         const auto saved=r.graphics().Save();r.graphics().TranslateTransform(cx,cy);r.graphics().ScaleTransform(flip,1.0f);r.graphics().TranslateTransform(-cx,-cy);
-        r.text(L"?",{cx-cell*.35f,cy-cell*.35f,cell*.7f,cell*.7f},cell*.42f,withAlpha(accent,opacity),true,1);r.graphics().Restore(saved);return;
+        r.typoText(L"?",{cx-cell*.35f,cy-cell*.35f,cell*.7f,cell*.7f},cell*.42f,withAlpha(accent,opacity),true,1);r.graphics().Restore(saved);return;
     }
     if(adapter.roundMarks()) {
         const unsigned int disc=value=='X'?accent:0xFFFFB85E;
@@ -33,7 +33,8 @@ void drawMark(Renderer& r,const IGameAdapter& adapter,int value,float cx,float c
         r.circle(cx-rad*.24f,cy-rad*.28f,rad*.17f,withAlpha(0xFFFFFFFF,opacity*.20f));
         return;
     }
-    if(value=='X') {
+    if(value=='X'||value=='x') {
+        if(value=='x')opacity=(unsigned char)(opacity*.42f);
         const float stroke=std::max(2.6f,rad*.20f);
         const float draw=progress<1.0f?std::clamp(progress*1.65f,0.0f,1.0f):1.0f;
         r.line(cx-rad*.72f,cy-rad*.72f,cx-rad*.72f+(rad*1.44f)*draw,cy-rad*.72f+(rad*1.44f)*draw,markColor,stroke);
@@ -49,7 +50,7 @@ void drawMark(Renderer& r,const IGameAdapter& adapter,int value,float cx,float c
             if(motion==DemoMotion::FlipHide&&age<.52f)sx=std::max(.04f,std::abs(std::cos(std::clamp(age/.52f,0.0f,1.0f)*PI)));
             const auto saved=r.graphics().Save();
             r.graphics().TranslateTransform(cx,cy);r.graphics().ScaleTransform(sx,1.0f);r.graphics().TranslateTransform(-cx,-cy);
-            r.text(text,{cx-cell*.43f,cy-cell*.43f,cell*.86f,cell*.86f},cell*.52f,withAlpha(accent,opacity),true,1);
+            r.typoText(text,{cx-cell*.43f,cy-cell*.43f,cell*.86f,cell*.86f},cell*.52f,withAlpha(accent,opacity),true,1);
             r.graphics().Restore(saved);
         }
     }
@@ -110,7 +111,28 @@ void drawBoard(Renderer& r,const IGameAdapter& adapter,const std::vector<DemoFra
             markOpacity=(unsigned char)(markOpacity*fade);
         }
         if(value=='#')markOpacity=(unsigned char)(demoOpacity*.72f);
+        if(row==now.agingRow&&col==now.agingColumn)markOpacity=(unsigned char)(markOpacity*.42f);
         drawMark(r,adapter,value,px,py,cell,age,accent,markOpacity,adapter.demoMotion(),local);
+    }
+
+    if(now.removedRow>=0&&now.removedColumn>=0&&now.removedRow<rows&&now.removedColumn<cols&&local<.9f) {
+        const int rr=now.removedRow,cc=now.removedColumn;
+        const int old=before.cells[rr][cc];
+        if(!adapter.demoEmpty(old)) {
+            const float cx=left+(cc+.5f)*cell,cy=top+(rr+.5f)*cell;
+            const unsigned char ghost=(unsigned char)(demoOpacity*(1.0f-std::clamp(local/.9f,0.0f,1.0f)));
+            drawMark(r,adapter,old,cx,cy,cell,1.0f,accent,ghost,adapter.demoMotion(),local);
+        }
+    }
+
+    for(const auto& line:now.highlights) {
+        if(line.size()<2)continue;
+        const auto& first=line.front();const auto& last=line.back();
+        const float x1=left+(first.col+.5f)*cell,y1=top+(first.row+.5f)*cell;
+        const float x2=left+(last.col+.5f)*cell,y2=top+(last.row+.5f)*cell;
+        const unsigned int c=now.losingLine?0xFFFF4E5E:accent;
+        r.line(x1,y1,x2,y2,withAlpha(c,48),std::max(7.0f,cell*.18f));
+        r.line(x1,y1,x2,y2,withAlpha(c,235),std::max(3.0f,cell*.075f));
     }
 
     if(adapter.demoHasScores()) {
@@ -148,7 +170,7 @@ void DemoPlayer::draw(Renderer& r,const std::vector<std::unique_ptr<IGameAdapter
         const float fade=1.0f-std::clamp(elapsed_/.36f,0.0f,1.0f);
         const float scale=1.0f-.18f*(1.0f-fade);
         auto& g=r.graphics();const auto state=g.Save();g.TranslateTransform(centerX,centerY);g.ScaleTransform(scale,scale);g.TranslateTransform(-centerX,-centerY);
-        drawBoard(r,*games[previous_],previousFrames_,previousTime_,x,y,width,height,games[previous_]->info().accent,fade);
+        drawBoard(r,*games[previous_],previousFrames_,previousTime_,x,y,width,height*.78f,games[previous_]->info().accent,fade);
         g.Restore(state);
     }
     const float inScale=.76f+.24f*switchProgress+transitionScale;
@@ -159,8 +181,15 @@ void DemoPlayer::draw(Renderer& r,const std::vector<std::unique_ptr<IGameAdapter
         const float pulse=.84f+.12f*std::sin(loopTime_*2.0f);
         emblem.draw(r,kind,centerX,centerY,std::min(width,height)*.46f*pulse,accent,std::sin(loopTime_)*5.0f);
     } else {
-        const float incomingOpacity=previous_<0?1.0f:std::clamp(elapsed_/.28f,0.0f,1.0f);
-        drawBoard(r,*games[selected_],currentFrames_,loopTime_,x,y,width,height,accent,incomingOpacity);
+         const float incomingOpacity=previous_<0?1.0f:std::clamp(elapsed_/.28f,0.0f,1.0f);
+         const IGameAdapter& adapter=*games[selected_];
+         drawBoard(r,adapter,currentFrames_,loopTime_,x,y,width,height*.78f,accent,incomingOpacity);
+         const FrameCursor cursor=cursorAt(loopTime_,currentFrames_.size());
+         const std::wstring caption=currentFrames_[cursor.current].caption.empty()?adapter.demoRule():currentFrames_[cursor.current].caption;
+         const bool loss=currentFrames_[cursor.current].losingLine;
+         const float font=std::clamp(height*.036f,11.0f,16.0f);
+         r.text(caption,{x+width*.045f,y+height*.81f,width*.91f,height*.17f},font,
+             loss?0xFFFF7580:(Renderer::darkMode()?0xFFE0E7F3:0xFF3D4D66),true,1);
         emblem.draw(r,kind,x+width*.93f,y+height*.16f+std::sin(loopTime_*1.7f)*5.0f,
                 std::min(width,height)*.08f,accent,std::sin(loopTime_*1.3f)*7.0f);
     }

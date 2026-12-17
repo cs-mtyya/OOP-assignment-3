@@ -15,7 +15,7 @@ Toggle dark mode with the menu button or press **D**; the setting remains active
 
 When a game finishes, `GameScene` waits for the final mark animation, draws any adapter-reported winning lines, holds briefly, then reveals a compact animated result banner above the board. Draws wobble the board before the result appears. Escape remains available throughout; other input is locked until the result buttons finish fading in.
 
-The menu is a typography-first showcase: the left list scrolls around the selected title, while the right side loops that adapter's immutable demo snapshots. Arrow keys, mouse hover/click, and the wheel change selection; Enter or a second click starts the setup transition. Demo boards use only adapter-provided dimensions, masks, drawing capabilities, and snapshots—no game logic is run until setup launches a match.
+The menu is a typography-first showcase: the left list scrolls around the selected title, while the right side loops that adapter's immutable demo snapshots and explanatory rule captions. Arrow keys and the mouse wheel change selection; hover only previews the row, while a click selects and a second click starts the setup transition. Demo boards use only adapter-provided dimensions, masks, drawing capabilities, and snapshots—no game logic is run until setup launches a match.
 
 Add a game adapter and register it in `makeGames()`; the window, renderer, and animation loop remain unchanged. The animation helpers (`Animator`, `ParticleSystem`), `Button`, and `Renderer` are kept separate from the engine adapters.
 
