@@ -2,25 +2,29 @@
 
 SECTION:       S15, S16
 
-ZIP_FILE:      A3_S15_Part1_TAFirstName_20251523_20250104_20251541_20251337.zip
+ZIP_FILE:      A3_S15_Part2_AYA_20251523_20250104_20251541_20251337.zip
 
 
 ID1:           20251523
 NAME1:         Mohamed Tamer
-FILES1:        
+FILES1:        Misere_TTT.h, Misesre_TTT.cpp, Diamond.h, Diamond.cpp,
+               infinity.h, infinity.cpp, main.cpp (menu), BoardGamesGui/ (GUI)
 
 ID2:           20250104
 NAME2:         Ayman Ahmed Refaat
-FILES2:        
+FILES2:        SUS.h, SUS.cpp, FourInRow.h, FourInRow.cpp,
+               infinity.h, infinity.cpp
 
 ID3:           20251541
-NAME3:         Abdelrahman Wahba
-FILES3:        
+NAME3:         Abdalrahman Mohamed Wahba
+FILES3:        44tictac.h, 44tictac.cpp, pyramid.h, pyramid.cpp,
+               numerical.h, numerical.cpp, infinity.h, infinity.cpp
 
 ID4:           20251337
-NAME4:         Mohamed Assem
-FILES4:       
+NAME4:         Mohamed Assem Abobakr
+FILES4:        FiveByFive_TTT.h, FiveByFive_TTT.cpp, Word_TTT.h, Word_TTT.cpp,
+               Memory_TTT.h, Memory_TTT.cpp, numerical.h, numerical.cpp
 
 
-GITHUB:        https://github.com/cs-mtyya/OOP-assignment-3.git
-
+GITHUB:      https://github.com/cs-mtyya/OOP-assignment-3.git
+VIDEO: https://drive.google.com/file/d/11_kFLgb5wXR9wVr2iNb1l2WWJLeTpN3w/view?usp=sharing
